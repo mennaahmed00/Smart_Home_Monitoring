@@ -34,7 +34,7 @@ def initialize_hardware():
         from gpiozero import DigitalInputDevice, OutputDevice
 
         _dht = adafruit_dht.DHT11(getattr(board, f"D{cfg.DHT_PIN}"), use_pulseio=False)
-        _pir = DigitalInputDevice(cfg.PIR_PIN, pull_up=False, active_state=cfg.PIR_ACTIVE_STATE)
+        _pir = DigitalInputDevice(cfg.PIR_PIN, pull_up=False)
         init_adc()
         _buzzer = OutputDevice(cfg.BUZZER_PIN, active_high=cfg.BUZZER_ACTIVE_HIGH, initial_value=False)
         if cfg.RELAY_ENABLED:
@@ -73,7 +73,7 @@ def read_dht11():
 def read_motion():
     if cfg.MOCK_MODE:
         return random.random() < 0.1
-    return bool(_pir.is_active)
+    return bool(_pir.value)
 
 
 def read_smoke():

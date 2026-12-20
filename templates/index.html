@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Home Monitor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">RASPBERRY PI · IOT</p>
+      <h1>Smart Home Monitor</h1>
+      <p class="muted">Live environmental readings</p>
+    </div>
+    <span id="connection">Connecting…</span>
+  </header>
+
+  <section class="grid">
+    <article><p>Temperature</p><strong id="temperature">--</strong><small>°C</small></article>
+    <article><p>Humidity</p><strong id="humidity">--</strong><small>%</small></article>
+    <article><p>Motion</p><strong id="motion">--</strong><small id="last-motion"></small></article>
+    <article><p>Smoke / gas</p><strong id="smoke">--</strong><small id="smoke-adc"></small></article>
+    <article><p>Light</p><strong id="light-level">--</strong><small id="light-raw"></small></article>
+    <article><p>Fan</p><strong id="fan">--</strong></article>
+    <article><p>Buzzer</p><strong id="buzzer">--</strong></article>
+  </section>
+
+  <section class="panel"><h2>Alerts</h2><ul id="alerts"><li>Waiting for data…</li></ul></section>
+  <section class="panel"><h2>Sensor health</h2><ul id="health"><li>Waiting for data…</li></ul></section>
+  <section class="panel">
+    <h2>Sensor errors</h2>
+    <ul id="errors"><li>None reported</li></ul>
+    <p class="muted" id="updated">Waiting…</p>
+  </section>
+
+  <footer>Prototype only — not a certified fire or life-safety alarm.</footer>
+</main>
+
+<script>
+const put = (id, value) => { document.getElementById(id).textContent = value; };
+const fill = (id, items, empty) => {
+  const ul = document.getElementById(id);
+  ul.replaceChildren();
+  (items.length ? items : [empty]).forEach(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    ul.appendChild(li);
+  });
+};
+const SMOKE = {warming_up: 'WARMING UP', clear: 'Clear', alarm: 'TRIGGERED', starting: '--'};
+
+async function refresh() {
+  try {
+    const r = await fetch('/api/data', {cache: 'no-store'});
+    if (!r.ok) throw Error('API error');
+    const d = await r.json();
+
+    put('connection', 'Connected');
+    put('temperature', d.temperature_c ?? '--');
+    put('humidity', d.humidity_percent ?? '--');
+    put('motion', d.motion === null ? '--' : d.motion ? 'DETECTED' : 'Clear');
+    put('last-motion', d.last_motion ? 'last: ' + d.last_motion.slice(11, 19) : '');
+    put('smoke', SMOKE[d.smoke_status] ?? '--');
+    put('smoke-adc', d.smoke_adc === null ? '' : 'ADC ' + d.smoke_adc);
+    put('light-level', d.light_level ?? '--');
+    put('light-raw', d.light === null ? '' : 'raw ' + d.light + '/1023');
+    put('fan', d.fan_installed ? (d.fan_on ? 'ON' : 'OFF') : 'Not installed');
+    put('buzzer', d.buzzer_on ? 'ON' : 'OFF');
+
+    fill('alerts', d.alerts || [], 'No active alerts');
+    fill('health', Object.entries(d.sensor_age_s || {}).map(([k, v]) => k + ': last good reading ' + v + ' s ago'),
+         'No readings yet');
+    fill('errors', Object.entries(d.errors || {}).map(([k, v]) => k + ': ' + v), 'None reported');
+    put('updated', 'Last update: ' + (d.last_update || '—'));
+  } catch (e) {
+    put('connection', 'Disconnected');
+  }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

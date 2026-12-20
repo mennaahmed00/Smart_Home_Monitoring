@@ -1,0 +1,5 @@
+Flask>=3.0
+adafruit-blinka
+adafruit-circuitpython-dht
+spidev
+gpiozero

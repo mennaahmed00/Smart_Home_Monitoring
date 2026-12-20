@@ -3,3 +3,6 @@ adafruit-blinka
 adafruit-circuitpython-dht
 spidev
 gpiozero
+pandas 
+scikit-learn 
+joblib

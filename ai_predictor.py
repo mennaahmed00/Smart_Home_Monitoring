@@ -32,7 +32,8 @@ def is_loaded():
 def predict(readings):
     if _model is None:
         raise RuntimeError("model not loaded")
-    row = dict(readings, hour=datetime.now().hour)
+    row = dict(readings)
+    row["hour"] = readings.get("hour", datetime.now().hour)
     X = _pd.DataFrame([row])[_features]
     if int(_model.predict(X)[0]) == 1:
         return "Unusual", "Conditions are unusual. Consider ventilation."

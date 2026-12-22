@@ -11,14 +11,20 @@ Phase 1 delivers the sensing, threading, dashboard and — importantly — a dat
 ## Data available (logged every 10 s)
 temperature, humidity, motion, smoke ADC, light ADC, buzzer/fan state, timestamp. Plus `last_motion` and sensor ages in the live state.
 
-## Planned models (simple and explainable first)
-| Use case | Input features | Model | Output |
-|---|---|---|---|
-| Smoke / fire anomaly | smoke ADC rolling mean, slope, temperature slope | Rolling z-score baseline → Isolation Forest | anomaly score; alert only when smoke **and** temperature trend agree |
-| Climate anomaly | temperature, humidity, hour of day | Isolation Forest / seasonal baseline | "unusual for this time of day" |
-| Occupancy / activity | motion counts per 5 min, light level, hour, weekday | Logistic regression or small decision tree | occupied / away; unusual-activity flag |
-| Sensor drift / failure | per-sensor variance, flat-line, out-of-range | Rule + statistical checks | "sensor suspect" |
+## Phase 2 model (implemented)
+| Item | Choice |
+|---|---|
+| Task | Classify the room state as Normal or Unusual |
+| Model | Decision Tree Classifier (scikit-learn, max_depth=5, balanced class weights) |
+| Features | temperature, humidity, motion, light (ADC), MQ-2 ADC, hour of day |
+| Labels | Assigned per recorded scenario session (sessions.csv), not by rules |
+| Training | Offline: logger DB -> export_dataset.py -> train_model.py -> env_model.joblib |
+| Inference | `ai_worker` thread every 5 s; writes ai_status, ai_label, ai_action, ai_updated into the shared state (shown via /api/data) |
+| Safety | Advisory only. MQ-2/temperature alerts, buzzer and fan never depend on the model. If the model is missing or fails, ai_status becomes "unavailable" or "error" and everything else keeps running |
 
+## Future work
+Isolation Forest / rolling-window features (slopes, rolling means), occupancy
+modelling, sensor-drift checks, and shadow-mode evaluation over weeks of data.
 ## Architecture
 ```
 SQLite history ──► offline training (laptop or Pi, scikit-learn) ──► model.joblib

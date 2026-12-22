@@ -1,7 +1,7 @@
 import atexit
 import signal
 import sys
-
+import ai_predictor
 from flask import Flask, jsonify, render_template, request
 
 import config as cfg
@@ -10,7 +10,7 @@ import workers
 from state import snapshot
 
 app = Flask(__name__)
-
+ai_predictor.load_model()
 
 @app.get("/")
 def index():

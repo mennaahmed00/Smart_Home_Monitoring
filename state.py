@@ -2,6 +2,7 @@
 import time
 from threading import Lock
 from datetime import datetime
+import ai_predictor
 
 _lock = Lock()
 _last_seen = {}          # sensor name -> time.monotonic() of last good reading
@@ -15,6 +16,7 @@ def _initial():
         "light": None, "light_unit": "ADC 0-1023", "light_level": None,
         "fan_on": False, "fan_installed": False, "buzzer_on": False,
         "alerts": [], "errors": {}, "last_update": None,
+        "ai_status": "starting", "ai_label": None, "ai_action": None, "ai_updated": None,
     }
 
 

@@ -26,7 +26,8 @@ INTERVALS = {
 _dht_failures = 0                       # DHT thread
 _smoke_hits = 0                         # MQ-2 thread
 _smoke_alarm = False                    # MQ-2 thread
-_fan_on = _temp_alert = _hum_alert = False   # control thread
+_fan_on = _temp_alert = _hum_alert = False
+_led_on = False   # control thread
 
 
 def _loop(name, fn, interval):
@@ -116,7 +117,23 @@ def _smoke_job():
 
 
 def _light_job():
+    global _led_on
+
     value = sensors.read_light()
+
+    # Turn the LED on in darkness and off in bright light.
+    if cfg.LIGHT_HIGHER_IS_BRIGHTER:
+        if value <= cfg.LIGHT_DARK_BELOW:
+            _led_on = True
+        elif value >= cfg.LIGHT_BRIGHT_ABOVE:
+            _led_on = False
+    else:
+        if value >= cfg.LIGHT_BRIGHT_ABOVE:
+            _led_on = True
+        elif value <= cfg.LIGHT_DARK_BELOW:
+            _led_on = False
+
+    sensors.set_led(_led_on)
     update("Light", light=value, light_unit="ADC 0-1023", light_level=light_level(value))
 
 

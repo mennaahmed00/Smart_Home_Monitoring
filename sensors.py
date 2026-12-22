@@ -4,7 +4,7 @@ import threading
 
 import config as cfg
 
-_dht = _pir = _relay = _buzzer = None
+_dht = _pir = _relay = _buzzer = _led = None
 _spi = None
 _spi_lock = threading.Lock()   # one SPI bus shared by the LDR and MQ-2 threads
 
@@ -23,7 +23,7 @@ def init_adc():
 
 
 def initialize_hardware():
-    global _dht, _pir, _relay, _buzzer
+    global _dht, _pir, _relay, _buzzer, _led
 
     if cfg.MOCK_MODE:
         return
@@ -37,6 +37,7 @@ def initialize_hardware():
         _pir = DigitalInputDevice(cfg.PIR_PIN, pull_up=False)
         init_adc()
         _buzzer = OutputDevice(cfg.BUZZER_PIN, active_high=cfg.BUZZER_ACTIVE_HIGH, initial_value=False)
+        _led = OutputDevice(17, initial_value=False)
         if cfg.RELAY_ENABLED:
             _relay = OutputDevice(cfg.RELAY_PIN, active_high=cfg.RELAY_ACTIVE_HIGH, initial_value=False)
     except Exception:
@@ -101,13 +102,18 @@ def set_buzzer(on):
         _buzzer.on() if on else _buzzer.off()
 
 
+def set_led(on):
+    if not cfg.MOCK_MODE and _led is not None:
+        _led.on() if on else _led.off()
+
+
 # ------------------------------------------------------------------ shutdown
 def cleanup():
-    global _dht, _pir, _relay, _buzzer, _spi
+    global _dht, _pir, _relay, _buzzer, _led, _spi
     if cfg.MOCK_MODE:
         return
 
-    for obj in (_relay, _buzzer):          # actuators off first
+    for obj in (_relay, _buzzer, _led):          # actuators off first
         try:
             if obj is not None:
                 obj.off()
@@ -120,7 +126,7 @@ def cleanup():
     except Exception:
         pass
 
-    for obj in (_pir, _relay, _buzzer):
+    for obj in (_pir, _relay, _buzzer, _led):
         try:
             if obj is not None:
                 obj.close()

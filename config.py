@@ -24,7 +24,7 @@ RELAY_PIN = 23       # Relay IN        -> GPIO23 (physical pin 16)  (only if REL
 
 # No relay/fan is wired in the current hardware. Set True only after wiring one;
 # while False no GPIO is touched for it and the dashboard shows "Not installed".
-RELAY_ENABLED = False
+RELAY_ENABLED = True
 
 # MCP3008 on SPI0 / CE0 (CS -> GPIO8, physical pin 24)
 SPI_BUS = 0
@@ -55,8 +55,8 @@ MQ2_SATURATED_ADC = 1020       # reading this high usually means wiring/divider 
 MQ2_THRESHOLD = MQ2_THRESHOLD_ON   # backwards-compatible alias
 
 # ---------------------------------------------------------------- climate rules (hysteresis)
-TEMP_FAN_ON_C = 30.0
-TEMP_FAN_OFF_C = 29.0
+TEMP_FAN_ON_C = 22.0
+TEMP_FAN_OFF_C = 21.0
 TEMP_ALERT_ON_C = 32.0
 TEMP_ALERT_OFF_C = 31.0
 HUMIDITY_ALERT_ON = 75.0

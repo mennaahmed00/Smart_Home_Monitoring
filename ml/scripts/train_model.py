@@ -23,6 +23,8 @@ if y_tr.nunique() < 2 or y_te.nunique() < 2:
              "(for this fake test, try random_state=1 instead of 42).")
 
 model = DecisionTreeClassifier(max_depth=5, class_weight="balanced", random_state=42)
+'''Rows in one session are very similar, so requiring at least 100 rows per leaf stops the tree from memorizing single sessions. It improved my cross-validation slightly.'''
+#model = DecisionTreeClassifier(max_depth=5, min_samples_leaf=100, class_weight="balanced", random_state=42)
 model.fit(X_tr, y_tr)
 
 pred = model.predict(X_te)

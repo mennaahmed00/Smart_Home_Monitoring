@@ -32,9 +32,19 @@ def is_loaded():
 def predict(readings):
     if _model is None:
         raise RuntimeError("model not loaded")
-    row = dict(readings)
-    row["hour"] = readings.get("hour", datetime.now().hour)
+    row = dict(readings, hour=datetime.now().hour)
     X = _pd.DataFrame([row])[_features]
-    if int(_model.predict(X)[0]) == 1:
-        return "Unusual", "Conditions are unusual. Consider ventilation."
-    return "Normal", "No action needed."
+    if int(_model.predict(X)[0]) == 0:
+        return "Normal", "No action needed."
+
+    if readings["gas_raw"] >= cfg.MQ2_THRESHOLD_ON:
+        action = "High gas/smoke level. Ventilate and check for a source."
+    elif readings["temperature"] >= cfg.TEMP_ALERT_ON_C:
+        action = "High temperature. Activate ventilation."
+    elif readings["humidity"] >= cfg.HUMIDITY_ALERT_ON:
+        action = "High humidity. Activate ventilation."
+    elif readings["motion"]:
+        action = "Unusual activity detected. Check the room."
+    else:
+        action = "Conditions are unusual. Check the room."
+    return "Unusual", action

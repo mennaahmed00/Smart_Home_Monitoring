@@ -17,6 +17,8 @@ def _flag(name, default):
 MOCK_MODE = _flag("SMART_HOME_MOCK", False)
 
 # ---------------------------------------------------------------- wiring (BCM)
+AI_POLL_SECONDS = 5
+AI_MODEL_PATH = "models/env_model.joblib"
 DHT_PIN = 4          # DHT11 DATA      -> GPIO4  (physical pin 7),  VCC 3.3 V
 PIR_PIN = 22         # Motion sensor   -> GPIO22 (physical pin 15), VCC 5 V
 BUZZER_PIN = 24      # Buzzer signal   -> GPIO24 (physical pin 18), other leg GND
@@ -68,7 +70,7 @@ PIR_POLL_SECONDS = 0.25
 SMOKE_POLL_SECONDS = 0.5
 LIGHT_POLL_SECONDS = 2.0
 CONTROL_POLL_SECONDS = 0.5
-LOG_INTERVAL_SECONDS = 10.0
+LOG_INTERVAL_SECONDS = 5
 
 DHT_MAX_CONSECUTIVE_FAILURES = 5   # DHT11 checksum errors are normal; only report after this many in a row
 STALE_FACTOR = 5                   # a sensor is "stale" if no good reading for FACTOR x its poll interval

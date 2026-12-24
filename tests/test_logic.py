@@ -9,6 +9,7 @@ import time
 import unittest
 from pathlib import Path
 
+
 os.environ["SMART_HOME_MOCK"] = "1"
 _tmp = tempfile.mkdtemp()
 os.environ["SMART_HOME_DB"] = os.path.join(_tmp, "test.db")
@@ -19,6 +20,7 @@ import logger             # noqa: E402
 import sensors            # noqa: E402
 import state              # noqa: E402
 import workers            # noqa: E402
+import ai_predictor       # noqa: E402
 
 
 def fresh(*sources):
@@ -111,9 +113,29 @@ class ControlTests(Base):
     def test_no_fan_when_relay_not_installed(self):
         fresh("MQ-2", "PIR", "Light")
         state.update("DHT11", temperature_c=35.0, humidity_percent=50.0)
-        snap = self.control()
+        orig = cfg.RELAY_ENABLED
+        cfg.RELAY_ENABLED = False
+        try:
+            snap = self.control()
+        finally:
+            cfg.RELAY_ENABLED = orig
         self.assertFalse(snap["fan_on"])
         self.assertFalse(snap["fan_installed"])
+
+    def test_fan_follows_temperature_when_installed(self):
+        fresh("MQ-2", "PIR", "Light")
+        orig = cfg.RELAY_ENABLED
+        cfg.RELAY_ENABLED = True
+        try:
+            state.update("DHT11", temperature_c=35.0, humidity_percent=50.0)
+            on = self.control()
+            state.update("DHT11", temperature_c=20.0)
+            off = self.control()
+        finally:
+            cfg.RELAY_ENABLED = orig
+        self.assertTrue(on["fan_on"])
+        self.assertTrue(on["fan_installed"])
+        self.assertFalse(off["fan_on"])
 
     def test_stale_dht_is_reported_and_not_trusted(self):
         fresh("MQ-2", "PIR", "Light")
@@ -201,6 +223,31 @@ class WorkerLifecycleTests(Base):
         finally:
             workers.stop_workers()
 
+
+class AiSafetyTests(Base):
+    def test_alarm_independent_of_ai_state(self):
+        for ai in ({"ai_status": "unavailable"},
+                   {"ai_status": "error"},
+                   {"ai_status": "ok", "ai_label": "Normal"}):
+            fresh("DHT11", "PIR", "Light")
+            state.update("MQ-2", smoke=True, smoke_adc=700, smoke_status="alarm", **ai)
+            snap = self.control()
+            self.assertTrue(snap["buzzer_on"], ai)
+            self.assertTrue(any("Smoke" in a for a in snap["alerts"]), ai)
+
+    def control(self):
+        workers._control_job()
+        return state.snapshot()
+
+    def test_predict_raises_when_model_missing(self):
+        saved = ai_predictor._model
+        ai_predictor._model = None
+        try:
+            with self.assertRaises(RuntimeError):
+                ai_predictor.predict({"temperature": 22, "humidity": 45, "motion": 0,
+                                      "light": 800, "gas_raw": 120})
+        finally:
+            ai_predictor._model = saved
 
 if __name__ == "__main__":
     unittest.main()

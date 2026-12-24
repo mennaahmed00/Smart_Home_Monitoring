@@ -27,6 +27,13 @@
     <article><p>Buzzer</p><strong id="buzzer">--</strong></article>
   </section>
 
+    <section class="panel">
+    <h2>AI assessment</h2>
+    <p><strong id="ai-label">--</strong></p>
+    <p id="ai-action">Waiting for data…</p>
+    <p class="muted" id="ai-meta"></p>
+    </section>
+
   <section class="panel"><h2>Alerts</h2><ul id="alerts"><li>Waiting for data…</li></ul></section>
   <section class="panel"><h2>Sensor health</h2><ul id="health"><li>Waiting for data…</li></ul></section>
   <section class="panel">
@@ -50,6 +57,39 @@ const fill = (id, items, empty) => {
   });
 };
 const SMOKE = {warming_up: 'WARMING UP', clear: 'Clear', alarm: 'TRIGGERED', starting: '--'};
+const toMs = s => s ? Date.parse(s.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) : NaN;
+
+function renderAI(d) {
+  let label = '--', text = 'Waiting for data…', meta = '';
+  const status = d.ai_status;
+
+  if (status === 'ok' && d.ai_label) {
+    // Compare with the Pi's own last_update so this doesn't depend on the viewing device's clock.
+    const lag = (toMs(d.last_update) - toMs(d.ai_updated)) / 1000;
+    if (lag > 30) {
+      label = 'STALE';
+      text = 'The AI has not updated recently. Monitoring and alarms are unaffected.';
+    } else {
+      label = d.ai_label === 'Unusual' ? 'UNUSUAL' : 'Normal';
+      text = d.ai_action || '';
+      meta = 'Updated ' + (d.ai_updated || '').slice(11, 19);
+    }
+  } else if (status === 'waiting_for_data') {
+    label = 'Waiting';
+    text = 'Waiting for all sensors to be ready (MQ-2 warm-up).';
+  } else if (status === 'unavailable') {
+    label = 'Unavailable';
+    text = 'AI model not loaded. Monitoring and alarms continue normally.';
+  } else if (status === 'error') {
+    label = 'AI ERROR';
+    text = 'The AI failed. Monitoring and alarms are unaffected.';
+    meta = (d.errors && d.errors.AI) || '';
+  }
+
+  put('ai-label', label);
+  put('ai-action', text);
+  put('ai-meta', meta);
+}
 
 async function refresh() {
   try {
@@ -58,6 +98,7 @@ async function refresh() {
     const d = await r.json();
 
     put('connection', 'Connected');
+    renderAI(d);
     put('temperature', d.temperature_c ?? '--');
     put('humidity', d.humidity_percent ?? '--');
     put('motion', d.motion === null ? '--' : d.motion ? 'DETECTED' : 'Clear');

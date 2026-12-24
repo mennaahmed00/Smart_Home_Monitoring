@@ -8,6 +8,7 @@ import time
 import config as cfg
 import logger
 import sensors
+import ai_predictor
 from state import update, set_error, clear_error, snapshot
 
 _stop = threading.Event()
@@ -197,6 +198,52 @@ def _log_job():
         logger.log_snapshot(data)
 
 
+
+
+# ------------------------------------------------------------------ AI (advisory only)
+def _ai_job():
+    if not ai_predictor.is_loaded():
+        update(ai_status="unavailable", ai_label=None, ai_action=None)
+        return
+
+    data = snapshot()
+    ages = data["sensor_age_s"]
+
+    print("\n========== AI DEBUG ==========")
+    print("Model loaded:", ai_predictor.is_loaded())
+    print("Smoke status:", data["smoke_status"])
+    print("Warm-up elapsed:", round(time.monotonic() - _started, 1))
+
+    for name in ("DHT11", "PIR", "MQ-2", "Light"):
+        print(
+        name,
+        "| Age:", ages.get(name),
+        "| Health:", sensor_health(name, ages)
+        )
+
+    print("==============================\n")
+
+    if (data["smoke_status"] == "warming_up"
+            or any(sensor_health(n, ages) != "ok" for n in ("DHT11", "PIR", "MQ-2", "Light"))):
+        update(ai_status="waiting_for_data", ai_label=None, ai_action=None)
+        return
+
+    readings = {
+        "temperature": data["temperature_c"],
+        "humidity": data["humidity_percent"],
+        "motion": int(bool(data["motion"])),
+        "light": data["light"],
+        "gas_raw": data["smoke_adc"],
+    }
+    try:
+        label, action = ai_predictor.predict(readings)
+    except Exception:
+        update(ai_status="error", ai_label=None, ai_action=None)
+        raise                      # _loop records it via set_error("AI", ...)
+    update(ai_status="ok", ai_label=label, ai_action=action,
+           ai_updated=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+
+
 # ------------------------------------------------------------------ lifecycle
 def start_workers():
     global _started
@@ -211,6 +258,7 @@ def start_workers():
         ("Light", _light_job, cfg.LIGHT_POLL_SECONDS),
         ("Actuators", _control_job, cfg.CONTROL_POLL_SECONDS),
         ("Logger", _log_job, cfg.LOG_INTERVAL_SECONDS),
+        ("AI", _ai_job, cfg.AI_POLL_SECONDS),
     ]
     for name, fn, interval in jobs:
         th = threading.Thread(target=_loop, args=(name, fn, interval), name=name, daemon=True)

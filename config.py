@@ -38,7 +38,7 @@ MQ2_ADC_CHANNEL = 2            # MQ-2 AO      -> MCP3008 CH2
 
 # ---------------------------------------------------------------- polarity
 PIR_ACTIVE_STATE = True        # HIGH = motion
-RELAY_ACTIVE_HIGH = False      # many relay boards are active-low; verify yours
+RELAY_ACTIVE_HIGH = True      # many relay boards are active-low; verify yours
 BUZZER_ACTIVE_HIGH = True
 
 # ---------------------------------------------------------------- light (LDR)
@@ -57,8 +57,8 @@ MQ2_SATURATED_ADC = 1020       # reading this high usually means wiring/divider 
 MQ2_THRESHOLD = MQ2_THRESHOLD_ON   # backwards-compatible alias
 
 # ---------------------------------------------------------------- climate rules (hysteresis)
-TEMP_FAN_ON_C = 22.0
-TEMP_FAN_OFF_C = 21.0
+TEMP_FAN_ON_C = 27.0
+TEMP_FAN_OFF_C = 26.0
 TEMP_ALERT_ON_C = 32.0
 TEMP_ALERT_OFF_C = 31.0
 HUMIDITY_ALERT_ON = 75.0

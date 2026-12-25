@@ -34,6 +34,14 @@
     <p class="muted" id="ai-meta"></p>
     </section>
 
+  <section class="panel">
+    <h2>Environmental baseline</h2>
+    <p><strong id="baseline-status">Collecting</strong></p>
+    <p id="baseline-temperature">Temperature: --</p>
+    <p id="baseline-humidity">Humidity: --</p>
+    <p class="muted" id="baseline-advice">Waiting for confirmed Normal sessions.</p>
+  </section>
+
   <section class="panel"><h2>Alerts</h2><ul id="alerts"><li>Waiting for data…</li></ul></section>
   <section class="panel"><h2>Sensor health</h2><ul id="health"><li>Waiting for data…</li></ul></section>
   <section class="panel">
@@ -91,6 +99,28 @@ function renderAI(d) {
   put('ai-meta', meta);
 }
 
+function renderBaseline(d) {
+  const status = d.baseline_status || 'collecting';
+
+  put('baseline-status',
+      status === 'ready' ? 'Ready' :
+      status === 'error' ? 'Unavailable' : 'Collecting');
+
+  const temp = d.baseline_temperature;
+  const humidity = d.baseline_humidity;
+
+  put('baseline-temperature', temp
+      ? `Temperature: ${temp.minimum}–${temp.maximum} °C`
+      : 'Temperature: --');
+
+  put('baseline-humidity', humidity
+      ? `Humidity: ${humidity.minimum}–${humidity.maximum}%`
+      : 'Humidity: --');
+
+  put('baseline-advice',
+      d.baseline_advice || 'Waiting for confirmed Normal sessions.');
+}
+
 async function refresh() {
   try {
     const r = await fetch('/api/data', {cache: 'no-store'});
@@ -99,6 +129,7 @@ async function refresh() {
 
     put('connection', 'Connected');
     renderAI(d);
+    renderBaseline(d);
     put('temperature', d.temperature_c ?? '--');
     put('humidity', d.humidity_percent ?? '--');
     put('motion', d.motion === null ? '--' : d.motion ? 'DETECTED' : 'Clear');

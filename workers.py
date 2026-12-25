@@ -10,6 +10,7 @@ import logger
 import sensors
 import ai_predictor
 from state import update, set_error, clear_error, snapshot
+from ml.baseline import calculate_baseline
 
 _stop = threading.Event()
 _threads = []
@@ -202,6 +203,56 @@ def _log_job():
 
 # ------------------------------------------------------------------ AI (advisory only)
 def _ai_job():
+    data = snapshot()
+
+    # Adaptive baseline: independent of the Decision Tree model.
+    try:
+        baseline = calculate_baseline()
+
+        if not baseline.get("ready"):
+            update(
+                baseline_status="collecting",
+                baseline_temperature=None,
+                baseline_humidity=None,
+                baseline_advice=baseline.get("reason", "Collecting confirmed Normal data."),
+            )
+        else:
+            temp = baseline["temperature"]
+            humidity = baseline["humidity"]
+
+            outside = []
+            current_temp = data.get("temperature_c")
+            current_humidity = data.get("humidity_percent")
+
+            if current_temp is not None and not (
+                temp["minimum"] <= current_temp <= temp["maximum"]
+            ):
+                outside.append("temperature")
+
+            if current_humidity is not None and not (
+                humidity["minimum"] <= current_humidity <= humidity["maximum"]
+            ):
+                outside.append("humidity")
+
+            advice = (
+                "Outside the learned range: " + ", ".join(outside) + "."
+                if outside else "Current readings are within the learned ranges."
+            )
+
+            update(
+                baseline_status="ready",
+                baseline_temperature=temp,
+                baseline_humidity=humidity,
+                baseline_advice=advice,
+            )
+
+    except Exception as exc:
+        update(
+            baseline_status="error",
+            baseline_advice=f"Baseline unavailable: {exc}",
+        )
+
+    # Existing Decision Tree prediction remains separate.
     if not ai_predictor.is_loaded():
         update(ai_status="unavailable", ai_label=None, ai_action=None)
         return
@@ -216,9 +267,9 @@ def _ai_job():
 
     for name in ("DHT11", "PIR", "MQ-2", "Light"):
         print(
-        name,
-        "| Age:", ages.get(name),
-        "| Health:", sensor_health(name, ages)
+            name,
+            "| Age:", ages.get(name),
+            "| Health:", sensor_health(name, ages)
         )
 
     print("==============================\n")

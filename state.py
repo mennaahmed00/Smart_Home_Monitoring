@@ -17,6 +17,10 @@ def _initial():
         "fan_on": False, "fan_installed": False, "buzzer_on": False,
         "alerts": [], "errors": {}, "last_update": None,
         "ai_status": "starting", "ai_label": None, "ai_action": None, "ai_updated": None,
+	"baseline_status": "collecting",
+	"baseline_temperature": None,
+	"baseline_humidity": None,
+	"baseline_advice": "Waiting for confirmed Normal sessions.",
     }
 
 
